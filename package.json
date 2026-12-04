@@ -1,0 +1,65 @@
+{
+  "name": "dsh-shared-memory",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Explicit, immutable summary sharing for DeepSeek Harness Host instances.",
+  "license": "MIT",
+  "private": true,
+  "engines": {
+    "node": ">=20.19.0",
+    "dsh": "0.2.2-rc.5"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./README.md": "./README.md"
+  },
+  "bin": {
+    "dsh-shared-memory-stage": "./bin/stage.mjs",
+    "dsh-shared-memory-peer": "./bin/peer.mjs"
+  },
+  "files": [
+    "index.js",
+    "lib/config.mjs",
+    "lib/errors.mjs",
+    "lib/index.mjs",
+    "lib/metadata.mjs",
+    "lib/protocol.mjs",
+    "lib/resolver.mjs",
+    "lib/ssh.mjs",
+    "lib/sync.mjs",
+    "bin/*.mjs",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "icon.svg",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "check": "node --check index.js && for file in lib/*.mjs bin/*.mjs scripts/*.mjs; do node --check \"$file\" || exit 1; done",
+    "lint": "eslint .",
+    "test": "node --test tests/unit/*.test.mjs tests/integration/*.test.mjs",
+    "test:host": "node --test tests/host/*.test.mjs",
+    "test:coverage": "node scripts/coverage.mjs",
+    "build": "node scripts/build.mjs",
+    "pack:artifact": "npm run check && npm run lint && npm run test:coverage && npm run test:host && npm run build && npm pack --offline --ignore-scripts --pack-destination dist"
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.19.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.4",
+    "eslint": "9.39.4",
+    "globals": "16.5.0",
+    "yaml": "2.9.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

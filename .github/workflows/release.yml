@@ -1,0 +1,32 @@
+name: Verify release candidate artifact
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  artifact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Set up the official rc.5 Host in a temporary directory
+        run: npm install --prefix "$RUNNER_TEMP/dsh-contract" --no-save --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@0.2.2-rc.5
+      - run: npm run pack:artifact
+        env:
+          DSH_CONTRACT_ROOT: ${{ runner.temp }}/dsh-contract/node_modules/@deepseek-ai/dsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shared-memory-release-candidate
+          path: |
+            dist/*.tgz
+            dist/bundle-manifest.json
+            coverage/
+          if-no-files-found: error

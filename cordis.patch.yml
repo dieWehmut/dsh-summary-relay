@@ -1,0 +1,6 @@
+# Install in a safe inactive state. Pair a restricted SSH account before enabling sync.
+- insert:
+    - id: dsh-shared-memory
+      name: dsh-shared-memory
+      config:
+        enabled: false
