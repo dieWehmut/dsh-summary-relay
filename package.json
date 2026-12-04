@@ -48,10 +48,8 @@
     "build": "node scripts/build.mjs",
     "pack:artifact": "npm run check && npm run lint && npm run test:coverage && npm run test:host && npm run build && npm pack --offline --ignore-scripts --pack-destination dist"
   },
-  "dependencies": {
-    "@deepseek-ai/schemastery": "3.19.0"
-  },
   "devDependencies": {
+    "@deepseek-ai/schemastery": "3.19.0",
     "@eslint/js": "9.39.4",
     "eslint": "9.39.4",
     "globals": "16.5.0",
