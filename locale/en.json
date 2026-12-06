@@ -1,6 +1,12 @@
 {
   "meta": {
     "title": "Shared memory",
-    "description": "Manually share selected, immutable summaries with one explicitly paired SSH peer."
+    "description": "Manually share selected, immutable summaries with explicitly paired SSH peers."
+  },
+  "dsh-summary-relay": {
+    "meta": {
+      "title": "Shared memory",
+      "description": "Manually share selected, immutable summaries with explicitly paired SSH peers."
+    }
   }
 }

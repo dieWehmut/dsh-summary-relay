@@ -74,3 +74,54 @@ test('key and host pin must be different, dedicated, token-free absolute file pa
   assert.throws(() => validateConfig({ ...cfg, sshKnownHostsFile: '' }), { code: 'ERR_CONFIG' });
   assert.deepEqual(validateConfig(cfg), { sshPort: 22, timeoutMs: 12000, ...cfg });
 });
+
+test('peers accepts at least three independent endpoints while legacy peer remains unchanged', () => {
+  const input = { enabled: true, storeRoot: root,
+    sshIdentityFile: '/tmp/.dsh-shared-memory-ssh/shared-id',
+    sshKnownHostsFile: '/tmp/.dsh-shared-memory-ssh/shared-known', peers: [
+    'one@a.invalid',
+    { target: 'two@b.invalid', sshPort: 2202, timeoutMs: 500, retries: 2, sshIdentityFile: '/tmp/.dsh-shared-memory-ssh/id', sshKnownHostsFile: '/tmp/.dsh-shared-memory-ssh/known' },
+    { peer: 'three@c.invalid', retries: 0 },
+  ] };
+  const result = validateConfig(input);
+  assert.equal(result.peers.length, 3);
+  assert.equal(result.peers[0].target, 'one@a.invalid');
+  assert.equal(result.peers[0].retries, 1);
+  assert.equal(result.peers[1].sshPort, 2202);
+  assert.equal(result.peers[2].target, 'three@c.invalid');
+  assert.ok(Object.isFrozen(result.peers));
+  const { peers: _peers, ...shared } = input;
+  assert.equal(validateConfig({ ...shared, peer: 'legacy@one.invalid' }).sshTarget, 'legacy@one.invalid');
+  for (const peers of [[], ['root@a.invalid'], ['a@x.invalid', 'a@x.invalid'], [{ target: 'a@x.invalid', retries: 4 }], [{ target: 'a@x.invalid', unknown: true }], 'a@x.invalid']) {
+    assert.throws(() => validateConfig({ ...shared, peers }), { code: 'ERR_CONFIG' });
+  }
+});
+
+test('target selection is explicit: no target, an empty peer list, an oversized list and peers mixed with a legacy target are rejected', () => {
+  const shared = { enabled: true, storeRoot: root,
+    sshIdentityFile: '/tmp/.dsh-shared-memory-ssh/shared-id',
+    sshKnownHostsFile: '/tmp/.dsh-shared-memory-ssh/shared-known' };
+  assert.throws(() => validateConfig(shared), {
+    code: 'ERR_CONFIG',
+    message: 'An explicit sshTarget (or legacy peer) is required when enabled; set peers to a non-empty list of explicit SSH targets, or set sshTarget for a single endpoint',
+  });
+  assert.throws(() => validateConfig({ ...shared, peers: [] }), {
+    code: 'ERR_CONFIG',
+    message: 'peers must contain between 1 and 32 explicit SSH targets; remove the empty peers array or add a target such as { target: "user@host" }',
+  });
+  assert.throws(() => validateConfig({ ...shared, peers: Array.from({ length: 33 }, (_, index) => 'peer' + index + '@a.invalid') }), {
+    code: 'ERR_CONFIG',
+    message: 'peers must contain between 1 and 32 explicit SSH targets; remove the empty peers array or add a target such as { target: "user@host" }',
+  });
+  assert.throws(() => validateConfig({ ...shared, peers: ['one@a.invalid'], sshTarget: 'legacy@one.invalid' }), {
+    code: 'ERR_CONFIG',
+    message: 'Use either peers or the legacy sshTarget/peer field, not both',
+  });
+  assert.throws(() => validateConfig({ ...shared, peers: ['one@a.invalid'], peer: 'legacy@one.invalid' }), {
+    code: 'ERR_CONFIG',
+    message: 'Use either peers or the legacy sshTarget/peer field, not both',
+  });
+  assert.equal(validateConfig({ ...shared, peers: ['one@a.invalid'] }).peers.length, 1);
+  assert.equal(validateConfig({ ...shared, sshTarget: 'legacy@one.invalid' }).sshTarget, 'legacy@one.invalid');
+  assert.equal(validateConfig({ ...shared, enabled: false }).enabled, false);
+});

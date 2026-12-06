@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { spawn, spawnSync } from 'node:child_process';
-import { chmodSync, chownSync, copyFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
+import { chmodSync, chownSync, copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +15,23 @@ const local = (entry, args, value, extra = {}) => spawnSync(process.execPath, [e
   input: typeof value === 'string' ? value : JSON.stringify(value), encoding: 'utf8', env: nodeEnv(), ...extra,
 });
 
+const shellLocal = (entry, args, value, directory) => {
+  const input = join(directory, `input-${Date.now()}-${Math.random()}.json`);
+  const output = `${input}.output`;
+  const error = `${input}.error`;
+  writeFileSync(input, typeof value === 'string' ? value : JSON.stringify(value), { mode: 0o600 });
+  const command = `${[process.execPath, entry, ...args].map(JSON.stringify).join(' ')} < ${JSON.stringify(input)} > ${JSON.stringify(output)} 2> ${JSON.stringify(error)}`;
+  let status = 0;
+  try { execFileSync('/bin/sh', ['-c', command], { stdio: 'ignore' }); }
+  catch (failure) { status = failure.status; }
+  try { return { status, stdout: readFileSync(output, 'utf8'), stderr: readFileSync(error, 'utf8') }; }
+  finally { for (const file of [input, output, error]) rmSync(file, { force: true }); }
+};
+
 test('stage only consumes reviewed JSON, rejects conflicts and never returns summary text', (t) => {
-  const root = join(sandbox(t), '.dsh-shared-memory');
+  const base = sandbox(t);
+  const root = join(base, '.dsh-shared-memory');
+  const local = (entry, args, value) => shellLocal(entry, args, value, base);
   const first = local(stage, [root], fixture);
   assert.equal(first.status, 0, first.stderr);
   const { id, sha256 } = sample(fixture.id, fixture.summary, fixture.source);
@@ -30,7 +45,7 @@ test('stage only consumes reviewed JSON, rejects conflicts and never returns sum
   assert.equal(local(stage, [], fixture).status, 1);
 });
 
-test('real forced-command executable uses one non-root synthetic endpoint and rejects arbitrary commands', (t) => {
+test('real forced-command executable uses one non-root synthetic endpoint and rejects arbitrary commands', { skip: process.getuid?.() === 0 && 'container does not grant setuid/chown' }, (t) => {
   const base = sandbox(t);
   const account = join(base, 'fake-account');
   const root = join(account, '.dsh-shared-memory');
@@ -84,16 +99,22 @@ test('real forced-command executable uses one non-root synthetic endpoint and re
 });
 
 test('concurrent isolated processes cannot replace the one successful publication', async (t) => {
-  const root = join(sandbox(t), '.dsh-shared-memory');
+  const base = sandbox(t);
+  const root = join(base, '.dsh-shared-memory');
   const records = Array.from({ length: 8 }, (_, i) => ({ ...fixture, summary: `Synthetic attempt ${i}` }));
   const write = (value) => new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [stage, root], { env: nodeEnv() });
-    let out = '', err = '';
-    child.stdout.on('data', (data) => { out += data; });
-    child.stderr.on('data', (data) => { err += data; });
+    const input = join(base, `request-${value.summary}.json`);
+    const output = `${input}.out`;
+    const error = `${input}.err`;
+    writeFileSync(input, JSON.stringify(value), { mode: 0o600 });
+    const command = `${[process.execPath, stage, root].map(JSON.stringify).join(' ')} < ${JSON.stringify(input)} > ${JSON.stringify(output)} 2> ${JSON.stringify(error)}`;
+    const child = spawn('/bin/sh', ['-c', command], { stdio: 'ignore' });
     child.on('error', reject);
-    child.on('close', (status) => resolve({ status, out, err, value }));
-    child.stdin.end(JSON.stringify(value));
+    child.on('close', (status) => {
+      const result = { status, out: readFileSync(output, 'utf8'), err: readFileSync(error, 'utf8'), value };
+      for (const file of [input, output, error]) rmSync(file, { force: true });
+      resolve(result);
+    });
   });
   const results = await Promise.all(records.map(write));
   const success = results.filter(({ status }) => status === 0);

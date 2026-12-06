@@ -4,7 +4,7 @@ import { SharedMemoryError } from '../lib/errors.mjs';
 import { readMessage } from '../lib/protocol.mjs';
 
 try {
-  if (process.argv.length !== 3) throw new Error('Usage: dsh-shared-memory-stage </absolute/path/.dsh-shared-memory> < reviewed-summary.json');
+  if (process.argv.length !== 3) throw new Error('Usage: dsh-summary-relay-stage </absolute/path/.dsh-shared-memory> < reviewed-summary.json');
   const store = new SummaryStore(process.argv[2]);
   const record = makeSummary(await readMessage(process.stdin));
   const status = store.put(record);

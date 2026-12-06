@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { Config, apply, inject } from '../../index.js';
-import { createTools } from '../../lib/index.mjs';
+import { createTools, name } from '../../lib/index.mjs';
 import { pairConfig, sandbox } from '../fixtures.mjs';
 
 const exec = { signal: new AbortController().signal };
@@ -44,4 +44,16 @@ test('registry definitions forward cancellation and render only structured, loss
   assert.deepEqual(calls, [{ ids: ['Single ID'], dryRun: true, signal: exec.signal }]);
   assert.deepEqual(await status.execute({}, exec), { running: true });
   assert.deepEqual(JSON.parse(sync.output.render({}, report)[0].text), report);
+});
+
+test('package identity and forced-command peer binaries use the summary-relay name', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'));
+  const patch = readFileSync(new URL('../../cordis.patch.yml', import.meta.url), 'utf8');
+  assert.equal(name, 'dsh-summary-relay');
+  assert.equal(manifest.name, name);
+  assert.deepEqual(Object.keys(manifest.bin).sort(), ['dsh-summary-relay-peer', 'dsh-summary-relay-stage']);
+  assert.match(patch, /id: dsh-summary-relay/);
+  assert.match(patch, /name: dsh-summary-relay/);
+  assert.equal(manifest.bin['dsh-summary-relay-peer'], './bin/peer.mjs');
+  assert.equal(manifest.bin['dsh-summary-relay-stage'], './bin/stage.mjs');
 });

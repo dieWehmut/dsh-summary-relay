@@ -1,6 +1,6 @@
 {
-  "name": "dsh-shared-memory",
-  "version": "0.1.0",
+  "name": "dsh-summary-relay",
+  "version": "0.2.0",
   "type": "module",
   "description": "Explicit, immutable summary sharing for DeepSeek Harness Host instances.",
   "license": "MIT",
@@ -18,8 +18,8 @@
     "./README.md": "./README.md"
   },
   "bin": {
-    "dsh-shared-memory-stage": "./bin/stage.mjs",
-    "dsh-shared-memory-peer": "./bin/peer.mjs"
+    "dsh-summary-relay-stage": "./bin/stage.mjs",
+    "dsh-summary-relay-peer": "./bin/peer.mjs"
   },
   "files": [
     "index.js",
@@ -31,6 +31,7 @@
     "lib/resolver.mjs",
     "lib/ssh.mjs",
     "lib/sync.mjs",
+    "lib/watermarks.mjs",
     "bin/*.mjs",
     "cordis.patch.yml",
     "locale/*.json",
@@ -48,8 +49,10 @@
     "build": "node scripts/build.mjs",
     "pack:artifact": "npm run check && npm run lint && npm run test:coverage && npm run test:host && npm run build && npm pack --offline --ignore-scripts --pack-destination dist"
   },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "3.19.0"
+  },
   "devDependencies": {
-    "@deepseek-ai/schemastery": "3.19.0",
     "@eslint/js": "9.39.4",
     "eslint": "9.39.4",
     "globals": "16.5.0",

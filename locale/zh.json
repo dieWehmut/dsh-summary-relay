@@ -1,6 +1,12 @@
 {
   "meta": {
     "title": "共享摘要",
-    "description": "与一个显式配对的 SSH 对端手动同步选定摘要，不覆盖现有记录。"
+    "description": "与多个显式配对的 SSH 对端手动同步选定摘要，不覆盖现有记录。"
+  },
+  "dsh-summary-relay": {
+    "meta": {
+      "title": "共享摘要",
+      "description": "与多个显式配对的 SSH 对端手动同步选定摘要，不覆盖现有记录。"
+    }
   }
 }

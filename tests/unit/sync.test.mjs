@@ -118,3 +118,21 @@ test('external cancellation before first peer request has no side effects', asyn
   assert.deepEqual(requests, []);
   assert.equal(existsSync(localRoot), false);
 });
+
+test('engine construction refuses an implicit target, an empty peer list, peers mixed with a legacy target and a disabled engine', async (t) => {
+  const path = sandbox(t);
+  const base = { enabled: true, storeRoot: join(path, '.dsh-shared-memory'),
+    sshIdentityFile: '/tmp/.dsh-shared-memory-ssh/shared-id',
+    sshKnownHostsFile: '/tmp/.dsh-shared-memory-ssh/shared-known' };
+  const rejects = (input, pattern) => assert.throws(() => new SyncEngine(input), (error) => {
+    assert.equal(error.code, 'ERR_CONFIG');
+    assert.match(error.message, pattern);
+    return true;
+  });
+  rejects(base, /set peers to a non-empty list of explicit SSH targets/);
+  rejects({ ...base, peers: [] }, /between 1 and 32 explicit SSH targets/);
+  rejects({ ...base, peers: ['one@a.invalid'], sshTarget: 'legacy@one.invalid' }, /not both/);
+  rejects({ ...base, enabled: false, peers: ['one@a.invalid'] }, /not enabled/);
+  const engine = new SyncEngine({ ...base, peers: ['one@a.invalid'] }, { transportFactory: async () => ({}) });
+  await engine.close();
+});

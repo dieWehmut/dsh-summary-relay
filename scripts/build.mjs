@@ -17,8 +17,13 @@ assert.deepEqual(entry.inject, ['tools']);
 assert.equal(entry.Config['~standard'].validate({}).value.enabled, false);
 assert.equal(typeof entry.apply, 'function');
 for (const lang of ['en', 'zh']) {
-  const { title, description } = JSON.parse(read(`../locale/${lang}.json`));
+  // The DSH Host reads only the top-level `meta` of each locale file; a package-keyed copy may
+  // also be present for other tooling, but it must repeat that `meta` exactly so the two cannot drift.
+  const locale = JSON.parse(read(`../locale/${lang}.json`));
+  const { title, description } = locale.meta ?? {};
   assert.ok(title && description, `Missing localized bundle metadata: ${lang}`);
+  const nested = locale[pkg.name]?.meta;
+  if (nested) assert.deepEqual(nested, locale.meta, `Package-keyed locale copy must repeat the top-level meta: ${lang}`);
 }
 const lock = JSON.parse(read('../package-lock.json'));
 assert.equal(lock.version, pkg.version);
@@ -29,7 +34,7 @@ assert.ok(Object.entries(lock.packages).every(([name, item]) => !name || (
 const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--dry-run', '--offline', '--ignore-scripts'], { cwd: root, encoding: 'utf8' }));
 const expected = [
   'CHANGELOG.md', 'LICENSE', 'README.md', 'bin/peer.mjs', 'bin/stage.mjs', 'cordis.patch.yml', 'icon.svg', 'index.js', 'package.json',
-  'lib/config.mjs', 'lib/errors.mjs', 'lib/index.mjs', 'lib/metadata.mjs', 'lib/protocol.mjs', 'lib/resolver.mjs', 'lib/ssh.mjs', 'lib/sync.mjs',
+  'lib/config.mjs', 'lib/errors.mjs', 'lib/index.mjs', 'lib/metadata.mjs', 'lib/protocol.mjs', 'lib/resolver.mjs', 'lib/ssh.mjs', 'lib/sync.mjs', 'lib/watermarks.mjs',
   'locale/en.json', 'locale/zh.json',
 ].sort();
 assert.deepEqual(pack.files.map(({ path }) => path).sort(), expected, 'Pack contents must match the audited allowlist');

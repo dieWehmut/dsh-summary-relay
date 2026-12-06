@@ -7,7 +7,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const threshold = 81;
 if (Number(process.versions.node.split('.')[0]) < 24) throw new Error('The release coverage gate requires Node 24 or later');
 const production = ['index.js', 'bin/peer.mjs', 'bin/stage.mjs', 'lib/config.mjs', 'lib/errors.mjs', 'lib/index.mjs', 'lib/metadata.mjs',
-  'lib/protocol.mjs', 'lib/resolver.mjs', 'lib/ssh.mjs', 'lib/sync.mjs'];
+  'lib/protocol.mjs', 'lib/resolver.mjs', 'lib/ssh.mjs', 'lib/sync.mjs', 'lib/watermarks.mjs'];
 const suite = ['unit', 'integration'].flatMap((kind) => readdirSync(new URL(`../tests/${kind}/`, import.meta.url))
   .filter((name) => name.endsWith('.test.mjs')).sort().map((name) => `tests/${kind}/${name}`));
 mkdirSync(new URL('../coverage/', import.meta.url), { recursive: true });

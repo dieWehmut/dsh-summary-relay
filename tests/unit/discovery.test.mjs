@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
-import { decodeMdnsPacket, DiscoveryService, DISCOVERY_PROTOCOL, encodeMdnsQuery, encodeMdnsResponse, localAddress, MDNS_SERVICE } from '../../lib/discovery.mjs';
+import { decodeMdnsPacket, DiscoveryService, discoverySshTargets, DISCOVERY_PROTOCOL, encodeMdnsQuery, encodeMdnsResponse, localAddress, MDNS_SERVICE } from '../../lib/discovery.mjs';
 // Regression tests for the archived discovery codec only; every socket is synthetic.
 function config(extra = {}) {
   return { hostId: 'self', discovery: 'none', quietMs: 1000, intervalMs: 1000, discoveryPort: 53540,
@@ -105,4 +105,20 @@ test('event subscribers are isolated and can unsubscribe', () => {
   unsubscribe();
   service.remember({ hostId: 'peer' });
   assert.equal(calls, 1);
+});
+
+test('one mDNS socket retains three independent nodes and resolves multiple safe targets', async (t) => {
+  const socket = new FakeSocket();
+  const service = new DiscoveryService(config({ discovery: 'mdns', mdnsPort: 15353 }), { socketFactory: () => socket });
+  t.after(() => service.stop());
+  await service.start();
+  for (const [hostId, address] of [['peer-a', '192.0.2.21'], ['peer-b', '192.0.2.22'], ['peer-c', '192.0.2.23']]) {
+    socket.emit('message', encodeMdnsResponse({ hostId, port: 53540, address }), { address });
+  }
+  assert.deepEqual(service.listPeers().map((peer) => peer.hostId).sort(), ['peer-a', 'peer-b', 'peer-c']);
+  assert.deepEqual(discoverySshTargets(service.listPeers()), ['summary@192.0.2.21', 'summary@192.0.2.22', 'summary@192.0.2.23']);
+  assert.deepEqual(discoverySshTargets([
+    ...service.listPeers(), { protocol: DISCOVERY_PROTOCOL, address: 'root@192.0.2.24' },
+    { protocol: 'wrong', address: '192.0.2.25' }, { protocol: DISCOVERY_PROTOCOL, address: 'bad target' },
+  ]), ['summary@192.0.2.21', 'summary@192.0.2.22', 'summary@192.0.2.23']);
 });
