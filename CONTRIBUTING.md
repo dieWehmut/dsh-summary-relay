@@ -1,6 +1,6 @@
 # 贡献指南
 
-感谢你对 dsh-shared-memory 项目的关注！我们欢迎各种形式的贡献。
+感谢你对 dsh-summary-relay 项目的关注！我们欢迎各种形式的贡献。
 
 ## 📋 目录
 
@@ -20,7 +20,7 @@
 
 ### 报告 Bug
 
-1. 在 [Issues](https://github.com/dieWehmut/dsh-shared-memory/issues) 中搜索是否已有相同问题
+1. 在 [Issues](https://github.com/dieWehmut/dsh-summary-relay/issues) 中搜索是否已有相同问题
 2. 如果没有，创建新 Issue 并使用 Bug 报告模板
 3. 提供详细的环境信息、复现步骤和错误日志
 
@@ -44,11 +44,11 @@
 
 ```bash
 # 克隆你的 fork
-git clone https://github.com/YOUR_USERNAME/dsh-shared-memory.git
-cd dsh-shared-memory
+git clone https://github.com/YOUR_USERNAME/dsh-summary-relay.git
+cd dsh-summary-relay
 
 # 添加上游仓库
-git remote add upstream https://github.com/dieWehmut/dsh-shared-memory.git
+git remote add upstream https://github.com/dieWehmut/dsh-summary-relay.git
 
 # 安装依赖（无外部依赖，仅验证）
 npm test

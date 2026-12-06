@@ -24,7 +24,7 @@ jobs:
           DSH_CONTRACT_ROOT: ${{ runner.temp }}/dsh-contract/node_modules/@deepseek-ai/dsh
       - uses: actions/upload-artifact@v4
         with:
-          name: shared-memory-release-candidate
+          name: dsh-summary-relay-release-candidate
           path: |
             dist/*.tgz
             dist/bundle-manifest.json
